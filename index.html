@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    
+    <!-- Primary SEO Metadata -->
+    <title>Joy Field | Interactive Generative 3D Art Experience</title>
+    <meta name="description" content="Experience Joy Field, a sophisticated generative art engine. Interact with 3D procedural geometries including Mobius strips, DNA helices, and vortex fields using Three.js and GLSL shaders. Features real-time physics, audio reactivity, and 4K export capabilities.">
+    <meta name="keywords" content="Joy Field, generative art, Three.js, WebGL, interactive 3D, procedural generation, GLSL shaders, creative coding, Chris Pirillo, vibe coding, digital art engine">
+    <link rel="canonical" href="https://pirillo.com/arcade/joy-field.html">
+    <meta name="author" content="Chris Pirillo">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://pirillo.com/arcade/joy-field.html">
+    <meta property="og:title" content="Joy Field | Interactive Generative 3D Art Experience">
+    <meta property="og:description" content="Explore a reactive field of procedural joy. An immersive 3D generative engine featuring physics-based motion and audio-reactive geometries.">
+    <meta property="og:image" content="https://pirillo.com/arcade/images/joy-field.png">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@ChrisPirillo">
+    <meta name="twitter:creator" content="@ChrisPirillo">
+    <meta name="twitter:url" content="https://pirillo.com/arcade/joy-field.html">
+    <meta name="twitter:title" content="Joy Field | Interactive Generative 3D Art Experience">
+    <meta name="twitter:description" content="Explore a reactive field of procedural joy. An immersive 3D generative engine featuring physics-based motion and audio-reactive geometries.">
+    <meta name="twitter:image" content="https://pirillo.com/arcade/images/joy-field.png">
+
+    <!-- Resource Hints & Preconnect -->
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="dns-prefetch" href="https://www.googletagmanager.com">
+    
+    <!-- Preload Critical Resources -->
+    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" as="script">
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" as="style">
+    
+    <!-- Google Analytics (G-1CQ4D3VQ3L) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-1CQ4D3VQ3L"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-1CQ4D3VQ3L');
+    </script>
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Joy Field",
+      "url": "https://pirillo.com/arcade/joy-field.html",
+      "description": "An interactive 3D generative art engine built with Three.js and GLSL shaders.",
+      "applicationCategory": "MultimediaApplication",
+      "genre": "Generative Art",
+      "browserRequirements": "Requires WebGL",
+      "author": {
+        "@type": "Person",
+        "name": "Chris Pirillo",
+        "url": "https://pirillo.com"
+      },
+      "operatingSystem": "All"
+    }
+    </script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap&font-display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --glass-bg: rgba(15, 15, 18, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-main: #ffffff;
+            --text-muted: rgba(255, 255, 255, 0.5);
+            --accent: #6c5ce7;
+            --accent-glow: rgba(108, 92, 231, 0.3);
+            --panel-width: 320px;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #050505;
+            font-family: 'Inter', sans-serif;
+            color: var(--text-main);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+            cursor: grab;
+            transition: filter 0.3s ease;
+        }
+        #canvas-container:active { cursor: grabbing; }
+
+        /* Transition Overlay */
+        #blind {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            z-index: 1000;
+            pointer-events: none;
+            opacity: 1;
+            transition: opacity 1s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        /* Menu Button - Floating Orb */
+        #menu-btn {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            z-index: 200;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+        #menu-btn:hover { 
+            transform: scale(1.1); 
+            background: rgba(255,255,255,0.1); 
+            border-color: rgba(255,255,255,0.2);
+        }
+        
+        /* Hamburger Icon */
+        .burger-icon {
+            width: 18px;
+            height: 12px;
+            position: relative;
+        }
+        .burger-icon span {
+            display: block;
+            position: absolute;
+            height: 2px;
+            width: 100%;
+            background: white;
+            border-radius: 2px;
+            transition: .25s ease-in-out;
+        }
+        .burger-icon span:nth-child(1) { top: 0px; }
+        .burger-icon span:nth-child(2) { top: 5px; }
+        .burger-icon span:nth-child(3) { top: 10px; }
+
+        #menu-btn.open .burger-icon span:nth-child(1) { top: 5px; transform: rotate(135deg); }
+        #menu-btn.open .burger-icon span:nth-child(2) { opacity: 0; left: -20px; }
+        #menu-btn.open .burger-icon span:nth-child(3) { top: 5px; transform: rotate(-135deg); }
+
+        /* Floating Panel Container */
+        #settings-panel {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            bottom: 24px;
+            width: var(--panel-width);
+            background: var(--glass-bg);
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+            z-index: 150;
+            transform: translateX(120%);
+            transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            box-shadow: -20px 0 60px rgba(0,0,0,0.4);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        #settings-panel.open { transform: translateX(0); }
+
+        /* Panel Header */
+        .panel-header {
+            padding: 30px 24px 20px;
+            flex-shrink: 0;
+        }
+        h1 {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin: 0;
+            background: linear-gradient(135deg, #fff 0%, #a5b4fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-top: 4px;
+            font-weight: 600;
+        }
+
+        /* Scrollable Content */
+        .panel-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 24px 40px 24px;
+        }
+        .panel-content::-webkit-scrollbar { width: 4px; }
+        .panel-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+
+        /* Sections */
+        .section {
+            margin-bottom: 32px;
+        }
+        .section-title {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .section-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, var(--glass-border), transparent);
+        }
+
+        /* Form Controls */
+        .control-group {
+            margin-bottom: 20px;
+        }
+        .label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .value-display {
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            color: var(--text-muted);
+            background: rgba(255,255,255,0.05);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        /* Modern Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+            margin: 0;
+        }
+        input[type=range]:focus { outline: none; }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+            transition: all 0.2s;
+        }
+        input[type=range]:hover::-webkit-slider-runnable-track { background: rgba(255,255,255,0.15); }
+        input[type=range]::-webkit-slider-thumb {
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #fff;
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -6px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            border: 2px solid #2d3436;
+            transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.1); }
+        
+        .select-wrapper { position: relative; }
+        select {
+            appearance: none;
+            width: 100%;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 12px 16px;
+            color: white;
+            font-family: inherit;
+            font-size: 13px;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.2s;
+        }
+        select:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.2); }
+        .select-arrow {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+            font-size: 10px;
+            color: var(--text-muted);
+        }
+
+        .color-row { display: flex; gap: 12px; margin-top: 10px; }
+        .color-wrapper {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            overflow: hidden;
+            position: relative;
+            border: 2px solid rgba(255,255,255,0.1);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .color-wrapper:hover { transform: scale(1.1); border-color: white; }
+        input[type=color] {
+            position: absolute;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            border: none;
+            padding: 0;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+        .btn-full { width: 100%; margin-top: 10px; }
+        button {
+            border: none;
+            background: rgba(255,255,255,0.05);
+            color: white;
+            padding: 14px;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+        button:hover { background: rgba(255,255,255,0.1); transform: translateY(-1px); }
+        button.primary { background: var(--accent); box-shadow: 0 4px 20px var(--accent-glow); }
+        button.primary:hover { background: #5f27cd; box-shadow: 0 6px 25px var(--accent-glow); }
+
+        .toggle-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255,255,255,0.03);
+            padding: 12px 16px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+        }
+        .toggle-switch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .toggle-knob {
+            position: absolute;
+            top: 2px; left: 2px;
+            width: 20px; height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        input[type=checkbox] { display: none; }
+        input[type=checkbox]:checked + .toggle-switch { background: var(--accent); }
+        input[type=checkbox]:checked + .toggle-switch .toggle-knob { transform: translateX(20px); }
+
+        /* Smoother Transition Flash */
+        #flash {
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%;
+            background: rgba(5, 5, 5, 0.8); /* Darker, more cinematic transition */
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            z-index: 2000; 
+            pointer-events: none;
+            opacity: 0; 
+            transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1); /* Slower, smoother ease */
+        }
+    </style>
+</head>
+<body>
+
+    <div id="blind"></div>
+    <div id="flash"></div>
+
+    <nav id="menu-container" aria-label="Controls Toggle">
+        <button id="menu-btn" aria-label="Open Settings" aria-haspopup="true">
+            <div class="burger-icon" aria-hidden="true">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </button>
+    </nav>
+
+    <main id="settings-panel" role="complementary" aria-label="System Controls">
+        <header class="panel-header">
+            <h1>Joy Field</h1>
+            <div class="subtitle">Generative Engine v5.1</div>
+            <button class="primary btn-full" id="btn-randomize">Shuffle System</button>
+        </header>
+
+        <div class="panel-content">
+            <section class="section">
+                <div class="section-title">Shape & Form</div>
+                <div class="control-group">
+                    <div class="label-row"><span>Geometry</span></div>
+                    <div class="select-wrapper">
+                        <select id="sel-geo" aria-label="Select Geometry">
+                            <option value="sphere">Immersive Sphere</option>
+                            <option value="plane">Infinite Horizon</option>
+                            <option value="ring">Galaxy Ring</option>
+                            <option value="spiral">Spiral Galaxy</option>
+                            <option value="cube">Cube Matrix</option>
+                            <option value="cylinder">Data Tunnel</option>
+                            <option value="cone">Vortex Cone</option>
+                            <option value="torus">Magnetic Field</option>
+                            <option value="knot">Infinity Knot</option>
+                            <option value="pyramid">Great Pyramid</option>
+                            <option value="icosa">Geodesic Dome</option>
+                            <option value="mobius">Mobius Strip</option>
+                            <option value="dna">Helix Strand</option>
+                            <option value="hourglass">Hourglass</option>
+                            <option value="shell">Nautilus Shell</option>
+                        </select>
+                        <div class="select-arrow">▼</div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <div class="label-row">
+                        <span>Element Scale</span>
+                        <span class="value-display" id="val-thickness">1.0</span>
+                    </div>
+                    <input type="range" id="rng-thickness" min="0.1" max="4.0" step="0.1" aria-label="Element Scale">
+                </div>
+            </section>
+
+            <section class="section">
+                <div class="section-title">Physics</div>
+                <div class="control-group">
+                    <div class="label-row"><span>Flow Pattern</span></div>
+                    <div class="select-wrapper">
+                        <select id="sel-mode" aria-label="Flow Pattern">
+                            <option value="0">Organic Flow</option>
+                            <option value="1">Digital Step</option>
+                            <option value="2">Pulse</option>
+                            <option value="3">High Chaos</option>
+                            <option value="4">Twist</option>
+                            <option value="5">Explosion</option>
+                            <option value="6">Double Helix</option>
+                            <option value="7">Radial Ripple</option>
+                            <option value="8">Vortex Spin</option>
+                            <option value="9">Scan Sweep</option>
+                        </select>
+                        <div class="select-arrow">▼</div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <div class="label-row">
+                        <span>Flow Speed</span>
+                        <span class="value-display" id="val-speed">1.0</span>
+                    </div>
+                    <input type="range" id="rng-speed" min="0" max="6.0" step="0.1" aria-label="Flow Speed">
+                </div>
+
+                <div class="control-group">
+                    <div class="label-row">
+                        <span>Wave Height</span>
+                        <span class="value-display" id="val-amp">2.0</span>
+                    </div>
+                    <input type="range" id="rng-amp" min="0.1" max="15.0" step="0.1" aria-label="Wave Height">
+                </div>
+                
+                <div class="control-group">
+                    <div class="label-row">
+                        <span>Chaos Factor</span>
+                        <span class="value-display" id="val-chaos">0.5</span>
+                    </div>
+                    <input type="range" id="rng-chaos" min="0" max="3.0" step="0.1" aria-label="Chaos Factor">
+                </div>
+            </section>
+
+            <section class="section">
+                <div class="section-title">Visuals</div>
+                <div class="control-group">
+                    <div class="label-row"><span>Palette</span></div>
+                    <div class="color-row">
+                        <div class="color-wrapper"><input type="color" id="col-1" aria-label="Color 1"></div>
+                        <div class="color-wrapper"><input type="color" id="col-2" aria-label="Color 2"></div>
+                        <div class="color-wrapper"><input type="color" id="col-3" aria-label="Color 3"></div>
+                        <div class="color-wrapper" style="border-radius:8px;"><input type="color" id="col-bg" aria-label="Background Color"></div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <div class="label-row"><span>Lighting</span></div>
+                    <div class="select-wrapper">
+                        <select id="sel-light-mode" aria-label="Lighting Mode">
+                            <option value="orbit">Orbiting</option>
+                            <option value="roam">Roaming</option>
+                            <option value="static">Studio Static</option>
+                        </select>
+                        <div class="select-arrow">▼</div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <div class="label-row"><span>Metalness</span></div>
+                    <input type="range" id="rng-shininess" min="0" max="1.0" step="0.01" aria-label="Metalness">
+                </div>
+                
+                <div class="control-group">
+                    <div class="label-row"><span>Grain</span></div>
+                    <input type="range" id="rng-grain" min="0" max="0.5" step="0.05" aria-label="Grain">
+                </div>
+            </section>
+
+            <section class="section">
+                <div class="section-title">System</div>
+                <div class="toggle-container">
+                    <span>Auto-Rotate</span>
+                    <label>
+                        <input type="checkbox" id="chk-rotate" checked aria-label="Toggle Auto-Rotate">
+                        <div class="toggle-switch"><div class="toggle-knob"></div></div>
+                    </label>
+                </div>
+
+                <div class="toggle-container">
+                    <span>Auto-Shuffle Loop</span>
+                    <label>
+                        <input type="checkbox" id="chk-auto" aria-label="Toggle Auto-Shuffle">
+                        <div class="toggle-switch"><div class="toggle-knob"></div></div>
+                    </label>
+                </div>
+                
+                <div class="control-group">
+                    <div class="label-row">
+                         <span>Loop Interval</span>
+                         <span class="value-display" id="val-interval">5s</span>
+                    </div>
+                    <input type="range" id="rng-interval" min="2" max="20" step="1" aria-label="Loop Interval">
+                </div>
+
+                <button class="btn-full" id="btn-mic" style="margin-bottom:10px;">Enable Mic Input</button>
+                 <div class="control-group" style="margin-top:10px;">
+                    <div class="label-row"><span>Audio Sensitivity</span></div>
+                    <input type="range" id="rng-audio-sens" min="0" max="8.0" step="0.1" aria-label="Audio Sensitivity">
+                </div>
+
+                <div class="btn-grid">
+                    <button id="btn-export">Export 4K</button>
+                    <button id="btn-reset">Reset</button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <div id="canvas-container" role="img" aria-label="Generative Art Canvas"></div>
+
+    <!-- BACKGROUND SHADERS -->
+    <script type="x-shader/x-vertex" id="bgVertexShader">
+        varying vec3 vWorldPos;
+        void main() {
+            vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+            vWorldPos = worldPosition.xyz;
+            gl_Position = projectionMatrix * viewMatrix * worldPosition;
+        }
+    </script>
+    <script type="x-shader/x-fragment" id="bgFragmentShader">
+        uniform float time;
+        uniform vec3 uColor1;
+        uniform vec3 uColor2;
+        uniform vec3 uBgTint; 
+        varying vec3 vWorldPos;
+
+        vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+        vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+        vec4 permute(vec4 x) { return mod289(((x*34.0)+1.0)*x); }
+        vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
+
+        float snoise(vec3 v) {
+            const vec2  C = vec2(1.0/6.0, 1.0/3.0) ;
+            const vec4  D = vec4(0.0, 0.5, 1.0, 2.0);
+            vec3 i  = floor(v + dot(v, C.yyy) );
+            vec3 x0 = v - i + dot(i, C.xxx) ;
+            vec3 g = step(x0.yzx, x0.xyz);
+            vec3 l = 1.0 - g;
+            vec3 i1 = min( g.xyz, l.zxy );
+            vec3 i2 = max( g.xyz, l.zxy );
+            vec3 x1 = x0 - i1 + C.xxx;
+            vec3 x2 = x0 - i2 + C.yyy;
+            vec3 x3 = x0 - D.yyy;
+            i = mod289(i);
+            vec4 p = permute( permute( permute( 
+                        i.z + vec4(0.0, i1.z, i2.z, 1.0 ))
+                    + i.y + vec4(0.0, i1.y, i2.y, 1.0 )) 
+                    + i.x + vec4(0.0, i1.x, i2.x, 1.0 ));
+            float n_ = 0.142857142857;
+            vec3  ns = n_ * D.wyz - D.xzx;
+            vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
+            vec4 x_ = floor(j * ns.z);
+            vec4 y_ = floor(j - 7.0 * x_ );
+            vec4 x = x_ *ns.x + ns.yyyy;
+            vec4 y = y_ *ns.x + ns.yyyy;
+            vec4 h = 1.0 - abs(x) - abs(y);
+            vec4 b0 = vec4( x.xy, y.xy );
+            vec4 b1 = vec4( x.zw, y.zw );
+            vec4 s0 = floor(b0)*2.0 + 1.0;
+            vec4 s1 = floor(b1)*2.0 + 1.0;
+            vec4 sh = -step(h, vec4(0.0));
+            vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy ;
+            vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww ;
+            vec3 p0 = vec3(a0.xy,h.x);
+            vec3 p1 = vec3(a0.zw,h.y);
+            vec3 p2 = vec3(a1.xy,h.z);
+            vec3 p3 = vec3(a1.zw,h.w);
+            vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2, p2), dot(p3,p3)));
+            p0 *= norm.x;
+            p1 *= norm.y;
+            p2 *= norm.z;
+            p3 *= norm.w;
+            vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
+            m = m * m;
+            return 42.0 * dot( m*m, vec4( dot(p0,x0), dot(p1,x1), 
+                                        dot(p2,x2), dot(p3,x3) ) );
+        }
+
+        void main() {
+            vec3 pos = normalize(vWorldPos);
+            vec3 bg = mix(uBgTint, uColor1 * 0.2, pos.y * 0.5 + 0.5);
+            float n = snoise(pos * 2.0 + time * 0.05);
+            float n2 = snoise(pos * 4.0 - time * 0.03);
+            vec3 cloudColor = mix(uBgTint, uColor2, 0.3);
+            bg += cloudColor * (n * 0.3 + n2 * 0.1);
+            bg *= smoothstep(-1.0, 0.5, pos.y);
+            gl_FragColor = vec4(bg, 1.0);
+        }
+    </script>
+
+    <!-- INSTANCE SHADERS -->
+    <script type="x-shader/x-vertex" id="vertexShader">
+        uniform float uTime;
+        uniform float uWaveSpeed;
+        uniform float uChaos; 
+        uniform float uAmplitude;
+        uniform float uAudioLevel;
+        uniform float uAudioSens;
+        uniform float uShapeMode; 
+        uniform float uThickness; 
+        uniform vec3 uColor1;
+        uniform vec3 uColor2;
+        uniform vec3 uColor3;
+        attribute vec3 offset;   
+        attribute vec3 normalDir; 
+        attribute float scale;
+        attribute float aPhase; 
+        varying vec3 vColor;
+        varying vec3 vNormal;
+        varying vec3 vWorldPos;
+        varying vec3 vViewPos;
+        varying float vFogDepth;
+
+        float random(vec2 st) {
+            return fract(sin(dot(st.xy, vec2(12.9898,78.233))) * 43758.5453123);
+        }
+
+        vec3 rotateVector(vec3 v, vec3 axis, float angle) {
+            return mix(dot(axis, v) * axis, v, cos(angle)) + cross(axis, v) * sin(angle);
+        }
+
+        void main() {
+            vec3 up = normalDir; 
+            float tVal = uTime;
+            float wave = 0.0;
+            float mode = floor(uShapeMode + 0.1); 
+
+            if (mode == 0.0) { 
+                float w1 = sin(offset.x * 0.3 + tVal);
+                float w2 = cos(offset.y * 0.3 + tVal * 1.1);
+                float w3 = sin(offset.z * 0.3 + tVal * 0.9) * uChaos;
+                wave = (w1 + w2 + w3) * 0.5;
+            } else if (mode == 1.0) { 
+                float w = sin(offset.x * 0.2 + tVal) + sin(offset.z * 0.2 + tVal);
+                wave = floor(w * 2.0) * 0.5; 
+                if (random(offset.xy + floor(tVal)) > 0.95) wave += uChaos;
+            } else if (mode == 2.0) { 
+                float dist = length(offset); 
+                wave = sin(dist * 0.5 - tVal * 3.0);
+            } else if (mode == 3.0) { 
+                float n1 = sin(dot(offset.xyz, vec3(12.9, 78.2, 54.1)) + tVal);
+                wave = n1 * (1.0 + uChaos);
+            } else if (mode == 4.0) { 
+                float angle = atan(offset.z, offset.x);
+                wave = sin(angle * 5.0 + offset.y * 0.5 + tVal);
+            } else if (mode == 5.0) { 
+                float n = sin(tVal * 5.0 + aPhase * 20.0);
+                wave = (n > 0.8) ? n * uChaos * 2.0 : 0.0;
+            } else if (mode == 6.0) { 
+                float h = offset.y * 0.5 + tVal;
+                float angle = atan(offset.z, offset.x);
+                wave = sin(angle * 2.0 + h) + sin(angle * 2.0 - h);
+            } else if (mode == 7.0) { 
+                float d = length(offset.xz);
+                wave = sin(d * 0.5 - tVal * 4.0);
+            } else if (mode == 8.0) { 
+                float d = length(offset.xz);
+                float angle = atan(offset.z, offset.x);
+                wave = sin(angle * 4.0 + d * 0.2 - tVal * 2.0);
+            } else { 
+                float sweep = mod(tVal * 10.0, 200.0) - 100.0;
+                float dist = abs(offset.x - sweep);
+                wave = max(0.0, 1.0 - dist * 0.1) * 2.0;
+            }
+
+            float phaseEffect = sin(tVal + aPhase * 6.28) * 0.2 * uChaos;
+            float rnd = aPhase; 
+            float audioReact = 0.0;
+            if(uAudioLevel > 0.01 && rnd < (uAudioLevel * uAudioSens * 0.5)) {
+                audioReact = (uAudioLevel * uAudioSens) * 3.0; 
+            }
+            float h = (wave + phaseEffect) * uAmplitude + audioReact;
+            vec3 transformed = position;
+            transformed.x *= uThickness;
+            transformed.z *= uThickness;
+            float hScale = scale * 2.0 + h;
+            if(hScale < 0.1) hScale = 0.1;
+            transformed.y *= hScale;
+            vec3 defaultUp = vec3(0, 1, 0);
+            vec3 axis = cross(defaultUp, up);
+            float angle = acos(dot(defaultUp, up));
+            if (length(axis) > 0.001) {
+                axis = normalize(axis);
+                transformed = rotateVector(transformed, axis, angle);
+            } else if (dot(defaultUp, up) < -0.99) {
+                transformed.y = -transformed.y; 
+            }
+            vec3 finalPos = transformed + offset;
+            float colorPos = (offset.y + 50.0) / 100.0; 
+            colorPos += sin(offset.x * 0.05) * 0.2 * uChaos;
+            colorPos = clamp(colorPos, 0.0, 1.0);
+            vec3 baseCol = mix(uColor1, uColor2, colorPos);
+            float noise = sin(offset.z * 0.5 + tVal + aPhase * 10.0);
+            if(noise > (0.8 - uChaos * 0.3)) {
+                baseCol = mix(baseCol, uColor3, 0.7);
+            }
+            vColor = mix(baseCol, vec3(1.0, 0.9, 0.8), min(audioReact, 1.0));
+            vec3 rotNorm = normal;
+            if (length(axis) > 0.001) {
+                rotNorm = rotateVector(rotNorm, axis, angle);
+            }
+            vNormal = normalize(normalMatrix * rotNorm);
+            vec4 worldPosition = modelMatrix * vec4(finalPos, 1.0);
+            vWorldPos = worldPosition.xyz;
+            vec4 mvPosition = viewMatrix * worldPosition;
+            vViewPos = -mvPosition.xyz;
+            vFogDepth = -mvPosition.z; 
+            gl_Position = projectionMatrix * mvPosition;
+        }
+    </script>
+
+    <script type="x-shader/x-fragment" id="fragmentShader">
+        uniform float uShininess; 
+        uniform float uGrain;
+        uniform vec3 uCameraPos;
+        uniform vec3 uLight1Pos;
+        uniform vec3 uLight2Pos;
+        uniform float uFogEnabled; 
+        uniform vec3 uBgTint;      
+        varying vec3 vColor;
+        varying vec3 vNormal;
+        varying vec3 vWorldPos;
+        varying float vFogDepth;
+
+        float hash(vec3 p) {
+            p  = fract( p*0.3183099+.1 );
+            p *= 17.0;
+            return fract( p.x*p.y*p.z*(p.x+p.y+p.z) );
+        }
+
+        float noise(vec3 x) {
+            vec3 i = floor(x);
+            vec3 f = fract(x);
+            f = f*f*(3.0-2.0*f);
+            return mix(mix(mix( hash(i+vec3(0,0,0)), 
+                                hash(i+vec3(1,0,0)),f.x),
+                           mix( hash(i+vec3(0,1,0)), 
+                                hash(i+vec3(1,1,0)),f.x),f.y),
+                       mix(mix( hash(i+vec3(0,0,1)), 
+                                hash(i+vec3(1,0,1)),f.x),
+                           mix( hash(i+vec3(0,1,1)), 
+                                hash(i+vec3(1,1,1)),f.x),f.y),f.z);
+        }
+
+        void main() {
+            vec3 viewDir = normalize(uCameraPos - vWorldPos);
+            vec3 normal = normalize(vNormal);
+            if (uGrain > 0.01) {
+                float n = noise(vWorldPos * 2.0); 
+                normal = normalize(normal + (vec3(n) - 0.5) * uGrain * 0.5);
+            }
+            vec3 light1Dir = normalize(uLight1Pos - vWorldPos);
+            vec3 light2Dir = normalize(uLight2Pos - vWorldPos);
+            float dist1 = length(uLight1Pos - vWorldPos);
+            float dist2 = length(uLight2Pos - vWorldPos);
+            float diff1 = max(dot(normal, light1Dir), 0.0);
+            float diff2 = max(dot(normal, light2Dir), 0.0);
+            float att1 = 200000.0 / (dist1 * dist1 + 10000.0); 
+            float att2 = 200000.0 / (dist2 * dist2 + 10000.0);
+            vec3 half1 = normalize(light1Dir + viewDir);
+            vec3 half2 = normalize(light2Dir + viewDir);
+            float specPower = 10.0 + uShininess * 100.0;
+            float spec1 = pow(max(dot(normal, half1), 0.0), specPower);
+            float spec2 = pow(max(dot(normal, half2), 0.0), specPower);
+            vec3 reflectDir = reflect(-viewDir, normal);
+            float stripe = sin(reflectDir.y * 12.0 + reflectDir.x * 5.0) * 0.5 + 0.5;
+            stripe = smoothstep(0.4, 0.6, stripe); 
+            vec3 envColor = mix(vec3(0.05), vec3(0.8), stripe);
+            float h = reflectDir.y;
+            float hor = 1.0 - abs(h);
+            hor = pow(hor, 20.0);
+            envColor += vec3(0.8) * hor;
+            vec3 baseColor = vColor;
+            vec3 diffuse = baseColor * (diff1 * att1 + diff2 * att2) * (1.0 - uShininess * 0.3);
+            vec3 specular = vec3(1.0) * (spec1 * att1 + spec2 * att2) * uShininess * 2.5;
+            vec3 reflection = envColor * baseColor * uShininess * 0.6;
+            vec3 ambient = baseColor * 0.4;
+            float fresnel = pow(1.0 - max(0.0, dot(normal, viewDir)), 3.0);
+            vec3 rimColor = vec3(1.0) * fresnel * 0.5;
+            vec3 finalColor = ambient + diffuse + specular + reflection + rimColor;
+            if(uFogEnabled > 0.5) {
+                float density = 0.025; 
+                float fogFactor = 1.0 - exp2(-density * density * vFogDepth * vFogDepth * 1.442695);
+                fogFactor = clamp(fogFactor, 0.0, 1.0);
+                finalColor = mix(finalColor, uBgTint * 0.5, fogFactor); 
+            }
+            gl_FragColor = vec4(finalColor, 1.0);
+        }
+    </script>
+
+    <!-- MAIN LOGIC -->
+    <script>
+        const defaults = {
+            bgColor: "#1a0b1a",
+            color1: "#2b00ff",
+            color2: "#ff0080",
+            color3: "#00ffff",
+            shininess: 0.8, 
+            grain: 0.3,
+            waveSpeed: 1.0,
+            chaos: 0.5,
+            amplitude: 2.0,
+            audioEnabled: false,
+            audioSens: 2.5,
+            shapeMode: 0, 
+            thickness: 0.8,
+            autoRotate: true,
+            geoMode: 'sphere',
+            lightMode: 'orbit',
+        };
+
+        let state = { ...defaults };
+        let lastAutoTime = 0;
+        let accumulatedTime = 0; 
+        let audioCtx, analyser, dataArray;
+        let isAudioInit = false;
+        let scene, camera, renderer, mesh, bgMesh;
+        let clock = new THREE.Clock();
+        let light1 = new THREE.Vector3(0, 450, 0);
+        let light2 = new THREE.Vector3(0, -450, 0);
+        let lightTime = 0;
+        let camState = {
+            radius: 110,
+            theta: 0, 
+            phi: Math.PI / 2,   
+            target: new THREE.Vector3(0,0,0),
+            isDragging: false,
+            startX: 0, startY: 0,
+            lastMouse: { x: 0, y: 0 }
+        };
+
+        function init() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 2000);
+            updateCamera();
+            renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+            createBackground();
+            createMesh();
+            window.addEventListener('resize', onResize);
+            const canvas = document.getElementById('canvas-container');
+            canvas.addEventListener('mousedown', onMouseDown);
+            window.addEventListener('mousemove', onMouseMove);
+            window.addEventListener('mouseup', onMouseUp);
+            canvas.addEventListener('wheel', onWheel);
+            canvas.addEventListener('touchstart', onTouchStart, {passive: false});
+            window.addEventListener('touchmove', onTouchMove, {passive: false});
+            window.addEventListener('touchend', onMouseUp);
+            initUI();
+            randomizeSettings(false); 
+            animate();
+            setTimeout(() => {
+                document.getElementById('blind').style.opacity = 0;
+            }, 100);
+        }
+        
+        function createBackground() {
+            const geom = new THREE.SphereGeometry(800, 32, 32);
+            const mat = new THREE.ShaderMaterial({
+                vertexShader: document.getElementById('bgVertexShader').textContent,
+                fragmentShader: document.getElementById('bgFragmentShader').textContent,
+                uniforms: {
+                    time: { value: 0 },
+                    uColor1: { value: new THREE.Color(state.color1) },
+                    uColor2: { value: new THREE.Color(state.color2) },
+                    uBgTint: { value: new THREE.Color(state.bgColor) }
+                },
+                side: THREE.BackSide,
+                depthWrite: false
+            });
+            bgMesh = new THREE.Mesh(geom, mat);
+            scene.add(bgMesh);
+        }
+
+        function updateCamera() {
+            camera.position.x = camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta);
+            camera.position.y = camState.radius * Math.cos(camState.phi);
+            camera.position.z = camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta);
+            camera.lookAt(camState.target);
+            if(mesh) mesh.material.uniforms.uCameraPos.value.copy(camera.position);
+        }
+
+        function onMouseDown(e) {
+            camState.isDragging = true;
+            camState.startX = e.clientX;
+            camState.startY = e.clientY;
+            camState.lastMouse.x = e.clientX;
+            camState.lastMouse.y = e.clientY;
+        }
+
+        function onMouseMove(e) {
+            if (!camState.isDragging) return;
+            const deltaX = e.clientX - camState.lastMouse.x;
+            const deltaY = e.clientY - camState.lastMouse.y;
+            camState.theta -= deltaX * 0.005;
+            camState.phi -= deltaY * 0.005;
+            camState.phi = Math.max(0.1, Math.min(Math.PI - 0.1, camState.phi));
+            camState.lastMouse.x = e.clientX;
+            camState.lastMouse.y = e.clientY;
+            updateCamera();
+        }
+
+        function onTouchStart(e) {
+            if(e.touches.length === 1) {
+                camState.isDragging = true;
+                camState.startX = e.touches[0].clientX;
+                camState.startY = e.touches[0].clientY;
+                camState.lastMouse.x = e.touches[0].clientX;
+                camState.lastMouse.y = e.touches[0].clientY;
+            }
+        }
+
+        function onTouchMove(e) {
+            if (!camState.isDragging || e.touches.length !== 1) return;
+            e.preventDefault();
+            const deltaX = e.touches[0].clientX - camState.lastMouse.x;
+            const deltaY = e.touches[0].clientY - camState.lastMouse.y;
+            camState.theta -= deltaX * 0.005;
+            camState.phi -= deltaY * 0.005;
+            camState.phi = Math.max(0.1, Math.min(Math.PI - 0.1, camState.phi));
+            camState.lastMouse.x = e.touches[0].clientX;
+            camState.lastMouse.y = e.touches[0].clientY;
+            updateCamera();
+        }
+
+        function onMouseUp(e) { 
+            camState.isDragging = false; 
+            let clientX, clientY;
+            if(e.changedTouches && e.changedTouches.length > 0) {
+                clientX = e.changedTouches[0].clientX;
+                clientY = e.changedTouches[0].clientY;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+            const dist = Math.sqrt(Math.pow(clientX - camState.startX, 2) + Math.pow(clientY - camState.startY, 2));
+            if(dist < 5) randomizeSettings(true);
+        }
+
+        function onWheel(e) {
+            e.preventDefault();
+            camState.radius += e.deltaY * 0.1;
+            camState.radius = Math.max(20, Math.min(400, camState.radius));
+            updateCamera();
+        }
+
+        function createMesh() {
+            if(mesh) {
+                scene.remove(mesh);
+                mesh.geometry.dispose();
+                mesh.material.dispose();
+            }
+            const geometry = new THREE.BoxGeometry(1, 1, 1);
+            geometry.translate(0, 0.5, 0); 
+            const material = new THREE.ShaderMaterial({
+                vertexShader: document.getElementById('vertexShader').textContent,
+                fragmentShader: document.getElementById('fragmentShader').textContent,
+                uniforms: {
+                    uTime: { value: 0 },
+                    mouse: { value: new THREE.Vector2(0,0) }, 
+                    uWaveSpeed: { value: state.waveSpeed },
+                    uChaos: { value: state.chaos },
+                    uAmplitude: { value: state.amplitude },
+                    uAudioLevel: { value: 0.0 },
+                    uAudioSens: { value: state.audioSens },
+                    uColor1: { value: new THREE.Color(state.color1) },
+                    uColor2: { value: new THREE.Color(state.color2) },
+                    uColor3: { value: new THREE.Color(state.color3) },
+                    uShininess: { value: state.shininess },
+                    uGrain: { value: state.grain },
+                    uShapeMode: { value: state.shapeMode },
+                    uThickness: { value: state.thickness },
+                    uCameraPos: { value: camera.position },
+                    uLight1Pos: { value: light1 },
+                    uLight2Pos: { value: light2 },
+                    uFogEnabled: { value: 0.0 },
+                    uBgTint: { value: new THREE.Color(state.bgColor) }
+                }
+            });
+            let count = 18000;
+            if(state.geoMode === 'plane') count = 22000;
+            mesh = new THREE.InstancedMesh(geometry, material, count);
+            const dummy = new THREE.Object3D();
+            const offsets = [];
+            const normals = [];
+            const scales = [];
+            const phases = [];
+            function addInstance(x,y,z, nx,ny,nz) {
+                offsets.push(x, y, z);
+                normals.push(nx, ny, nz);
+                scales.push(Math.random() * 0.5 + 0.5);
+                phases.push(Math.random());
+            }
+            if (state.geoMode === 'sphere') {
+                const phi = Math.PI * (3. - Math.sqrt(5.));
+                const radius = 35;
+                for (let i = 0; i < count; i++) {
+                    const y = 1 - (i / (count - 1)) * 2;
+                    const r = Math.sqrt(1 - y * y);
+                    const theta = phi * i;
+                    const x = Math.cos(theta) * r;
+                    const z = Math.sin(theta) * r;
+                    addInstance(x*radius, y*radius, z*radius, x,y,z);
+                }
+            } else if (state.geoMode === 'torus') {
+                const radiusMain = 30;
+                const radiusTube = 10;
+                for (let i = 0; i < count; i++) {
+                   const u = Math.random() * Math.PI * 2;
+                   const v = Math.random() * Math.PI * 2;
+                   const x = (radiusMain + radiusTube * Math.cos(v)) * Math.cos(u);
+                   const y = (radiusMain + radiusTube * Math.cos(v)) * Math.sin(u);
+                   const z = radiusTube * Math.sin(v);
+                   const cx = radiusMain * Math.cos(u);
+                   const cy = radiusMain * Math.sin(u);
+                   const cz = 0;
+                   let nx = x - cx; let ny = y - cy; let nz = z - cz;
+                   const nl = Math.sqrt(nx*nx + ny*ny + nz*nz);
+                   addInstance(x,y,z, nx/nl, ny/nl, nz/nl);
+                }
+            } else if (state.geoMode === 'cylinder') {
+                const radius = 25;
+                const height = 100;
+                for(let i=0; i<count; i++) {
+                    const theta = Math.random() * Math.PI * 2;
+                    const y = (Math.random() - 0.5) * height;
+                    const x = Math.cos(theta) * radius;
+                    const z = Math.sin(theta) * radius;
+                    addInstance(x,y,z, Math.cos(theta), 0, Math.sin(theta));
+                }
+            } else if (state.geoMode === 'ring') {
+                const radiusMin = 15;
+                const radiusMax = 60;
+                for(let i=0; i<count; i++) {
+                    const theta = Math.random() * Math.PI * 2;
+                    const r = Math.sqrt(Math.random()) * (radiusMax - radiusMin) + radiusMin;
+                    const x = Math.cos(theta) * r;
+                    const z = Math.sin(theta) * r;
+                    addInstance(x,0,z, 0,1,0);
+                }
+            } else if (state.geoMode === 'cube') {
+                const size = 50;
+                for(let i=0; i<count; i++) {
+                    const face = Math.floor(Math.random() * 6);
+                    let x,y,z,nx,ny,nz;
+                    const u = (Math.random() - 0.5) * size;
+                    const v = (Math.random() - 0.5) * size;
+                    const d = size * 0.5;
+                    if(face===0) { x=d; y=u; z=v; nx=1; ny=0; nz=0; }
+                    else if(face===1) { x=-d; y=u; z=v; nx=-1; ny=0; nz=0; }
+                    else if(face===2) { x=u; y=d; z=v; nx=0; ny=1; nz=0; }
+                    else if(face===3) { x=u; y=-d; z=v; nx=0; ny=-1; nz=0; }
+                    else if(face===4) { x=u; y=v; z=d; nx=0; ny=0; nz=1; }
+                    else { x=u; y=v; z=-d; nx=0; ny=0; nz=-1; }
+                    addInstance(x,y,z, nx,ny,nz);
+                }
+            } else if (state.geoMode === 'cone') {
+                const height = 90;
+                const rBottom = 45;
+                for(let i=0; i<count; i++) {
+                    const hRel = Math.random(); 
+                    const y = (hRel - 0.5) * height; 
+                    const r = (1.0 - hRel) * rBottom; 
+                    const theta = Math.random() * Math.PI * 2;
+                    const x = Math.cos(theta) * r;
+                    const z = Math.sin(theta) * r;
+                    const ny = rBottom / Math.sqrt(height*height + rBottom*rBottom);
+                    const nxz = height / Math.sqrt(height*height + rBottom*rBottom);
+                    addInstance(x,y,z, Math.cos(theta)*nxz, ny, Math.sin(theta)*nxz); 
+                }
+            } else if (state.geoMode === 'knot') {
+                const p = 2, q = 3;
+                for(let i=0; i<count; i++) {
+                    const t = (i / count) * Math.PI * 2 * 100; 
+                    const tubeRadius = 6;
+                    const tubularAngle = Math.random() * Math.PI * 2;
+                    const r = 25 + 10 * Math.cos(q * t);
+                    const x0 = r * Math.cos(p * t);
+                    const y0 = r * Math.sin(p * t);
+                    const z0 = 10 * Math.sin(q * t);
+                    const dx = Math.cos(tubularAngle) * Math.cos(p*t) * tubeRadius;
+                    const dy = Math.sin(tubularAngle) * tubeRadius;
+                    const dz = Math.cos(tubularAngle) * Math.sin(p*t) * tubeRadius;
+                    addInstance(x0+dx, y0+dy, z0+dz, dx, dy, dz);
+                }
+            } else if (state.geoMode === 'spiral') {
+                const arms = 3;
+                for(let i=0; i<count; i++) {
+                    const arm = Math.floor(Math.random() * arms);
+                    const dist = Math.random(); 
+                    const theta = dist * Math.PI * 4 + (arm * Math.PI * 2 / arms);
+                    const r = dist * 50 + 5;
+                    const spread = (Math.random() - 0.5) * 10 * dist; 
+                    const x = Math.cos(theta) * r + spread;
+                    const z = Math.sin(theta) * r + spread;
+                    const y = (Math.random() - 0.5) * 10 * (1-dist); 
+                    addInstance(x,y,z, 0,1,0);
+                }
+            } else if (state.geoMode === 'pyramid') {
+                const height = 60;
+                const base = 50;
+                for(let i=0; i<count; i++) {
+                    const hRel = Math.random();
+                    const y = (hRel - 0.5) * height;
+                    const w = (1.0 - hRel) * base; 
+                    const face = Math.floor(Math.random() * 4);
+                    let x, z, nx, nz;
+                    const d = (Math.random() - 0.5) * w;
+                    if(face === 0) { x = w/2; z = d; nx=1; nz=0; }
+                    else if(face === 1) { x = -w/2; z = d; nx=-1; nz=0; }
+                    else if(face === 2) { x = d; z = w/2; nx=0; nz=1; }
+                    else { x = d; z = -w/2; nx=0; nz=-1; }
+                    addInstance(x,y,z, nx,0.5,nz);
+                }
+            } else if (state.geoMode === 'icosa') {
+                const phi = Math.PI * (3. - Math.sqrt(5.));
+                const radius = 40;
+                for(let i=0; i<count; i++) {
+                    const y = 1 - (i / (count - 1)) * 2;
+                    const r = Math.sqrt(1 - y * y);
+                    const theta = phi * i;
+                    const x = Math.cos(theta) * r * radius;
+                    const z = Math.sin(theta) * r * radius;
+                    const yFinal = y * radius;
+                    addInstance(x, yFinal, z, x, yFinal, z);
+                }
+            } else if (state.geoMode === 'mobius') {
+                const radius = 30;
+                for(let i=0; i<count; i++) {
+                    const u = Math.random() * Math.PI * 2;
+                    const v = (Math.random() - 0.5) * 10; 
+                    const x = (1 + v/radius * Math.cos(u/2)) * Math.cos(u) * radius;
+                    const y = (1 + v/radius * Math.cos(u/2)) * Math.sin(u) * radius;
+                    const z = v/radius * Math.sin(u/2) * radius;
+                    addInstance(x,z,y, x,z,y); 
+                }
+            } else if (state.geoMode === 'dna') {
+                const height = 100;
+                const radius = 15;
+                for(let i=0; i<count; i++) {
+                    const t = Math.random() * Math.PI * 8; 
+                    const y = (t / (Math.PI*8) - 0.5) * height;
+                    const strand = Math.random() > 0.5 ? 0 : Math.PI;
+                    const r = radius + (Math.random()-0.5)*4;
+                    const x = Math.cos(t + strand) * r;
+                    const z = Math.sin(t + strand) * r;
+                    addInstance(x,y,z, x,0,z);
+                }
+            } else if (state.geoMode === 'hourglass') {
+                const height = 70;
+                for(let i=0; i<count; i++) {
+                    const y = (Math.random() - 0.5) * height;
+                    const r = (Math.abs(y) / (height/2)) * 30 + 2; 
+                    const theta = Math.random() * Math.PI * 2;
+                    const x = Math.cos(theta) * r;
+                    const z = Math.sin(theta) * r;
+                    addInstance(x,y,z, x,0,z);
+                }
+            } else if (state.geoMode === 'shell') {
+                const coils = 4;
+                for(let i=0; i<count; i++) {
+                    const t = Math.random() * Math.PI * 2 * coils;
+                    const r = 2 + t * 4;
+                    const x = Math.cos(t) * r;
+                    const z = Math.sin(t) * r;
+                    const y = (Math.random()-0.5) * (r * 0.5);
+                    addInstance(x,y,z, 0,1,0);
+                }
+            } else { 
+                const grid = 150; 
+                const sp = 1.2;
+                for(let i=0; i<count; i++) {
+                    const x = (i % grid - grid/2) * sp;
+                    const z = (Math.floor(i / grid) - grid/2) * sp;
+                    addInstance(x, 0, z, 0,1,0);
+                }
+            }
+            geometry.setAttribute('offset', new THREE.InstancedBufferAttribute(new Float32Array(offsets), 3));
+            geometry.setAttribute('normalDir', new THREE.InstancedBufferAttribute(new Float32Array(normals), 3));
+            geometry.setAttribute('scale', new THREE.InstancedBufferAttribute(new Float32Array(scales), 1));
+            geometry.setAttribute('aPhase', new THREE.InstancedBufferAttribute(new Float32Array(phases), 1));
+            for(let i=0; i<count; i++) {
+                dummy.position.set(0,0,0);
+                dummy.updateMatrix();
+                mesh.setMatrixAt(i, dummy.matrix);
+            }
+            scene.add(mesh);
+            mesh.material.uniforms.uFogEnabled.value = (state.geoMode === 'plane' || state.geoMode === 'cylinder') ? 1.0 : 0.0;
+        }
+
+        function updateUniforms() {
+            const bgC = new THREE.Color(state.bgColor);
+            if(bgMesh) {
+                bgMesh.material.uniforms.uColor1.value.set(state.color1);
+                bgMesh.material.uniforms.uColor2.value.set(state.color2);
+                bgMesh.material.uniforms.uBgTint.value.set(bgC);
+            }
+            if(!mesh) return;
+            const u = mesh.material.uniforms;
+            u.uWaveSpeed.value = state.waveSpeed;
+            u.uChaos.value = state.chaos;
+            u.uAmplitude.value = state.amplitude;
+            u.uColor1.value.set(state.color1);
+            u.uColor2.value.set(state.color2);
+            u.uColor3.value.set(state.color3);
+            u.uShininess.value = state.shininess;
+            u.uGrain.value = state.grain;
+            u.uAudioSens.value = state.audioSens;
+            u.uShapeMode.value = state.shapeMode;
+            u.uThickness.value = state.thickness;
+            u.uFogEnabled.value = (state.geoMode === 'plane' || state.geoMode === 'cylinder') ? 1.0 : 0.0;
+            u.uBgTint.value.set(bgC);
+        }
+
+        function updateLights(dt) {
+            lightTime += dt * 0.5; 
+            if (state.lightMode === 'orbit') {
+                light1.x = Math.sin(lightTime) * 450;
+                light1.z = Math.cos(lightTime) * 450;
+                light1.y = Math.sin(lightTime * 0.5) * 200;
+                light2.x = Math.sin(lightTime + Math.PI) * 450;
+                light2.z = Math.cos(lightTime + Math.PI) * 450;
+                light2.y = Math.cos(lightTime * 0.7) * 200;
+            } else if (state.lightMode === 'roam') {
+                light1.x = Math.sin(lightTime * 0.7) * 400;
+                light1.z = Math.sin(lightTime * 0.3) * 400;
+                light1.y = Math.sin(lightTime) * 250;
+                light2.x = Math.cos(lightTime * 0.5) * 400;
+                light2.z = Math.cos(lightTime * 0.9) * 400;
+                light2.y = Math.sin(lightTime * 2.0) * 250;
+            } else {
+                light1.set(350, 350, 350);
+                light2.set(-350, -150, -350);
+            }
+            if(mesh) {
+                mesh.material.uniforms.uLight1Pos.value.copy(light1);
+                mesh.material.uniforms.uLight2Pos.value.copy(light2);
+            }
+        }
+
+        async function toggleAudio() {
+            const btn = document.getElementById('btn-mic');
+            if(state.audioEnabled) {
+                if(audioCtx) audioCtx.suspend();
+                state.audioEnabled = false;
+                btn.classList.remove('primary');
+                btn.innerText = "Enable Mic Input";
+            } else {
+                try {
+                    if(!isAudioInit) {
+                        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                        analyser = audioCtx.createAnalyser();
+                        analyser.fftSize = 256;
+                        const source = audioCtx.createMediaStreamSource(stream);
+                        source.connect(analyser);
+                        dataArray = new Uint8Array(analyser.frequencyBinCount);
+                        isAudioInit = true;
+                    }
+                    audioCtx.resume();
+                    state.audioEnabled = true;
+                    btn.classList.add('primary');
+                    btn.innerText = "Listening...";
+                } catch(e) {
+                    console.error("Audio access denied", e);
+                    alert("Could not access microphone.");
+                }
+            }
+        }
+
+        function getAudioLevel() {
+            if(!state.audioEnabled || !analyser) return 0;
+            analyser.getByteFrequencyData(dataArray);
+            let sum = 0;
+            for(let i = 0; i < dataArray.length; i++) { sum += dataArray[i]; }
+            return sum / dataArray.length / 255; 
+        }
+
+        function randomizeSettings(withTransition = true) {
+            if(withTransition) {
+                const flash = document.getElementById('flash');
+                flash.style.opacity = 1;
+                setTimeout(() => {
+                    applyRandom();
+                    syncUI();
+                    setTimeout(() => { flash.style.opacity = 0; }, 50); // Small buffer for render
+                }, 400); // Wait for transition peak
+            } else {
+                applyRandom();
+                syncUI();
+            }
+        }
+
+        function applyRandom() {
+            const r = (min, max) => Math.random() * (max - min) + min;
+            const rColor = () => '#' + new THREE.Color(Math.random(), Math.random(), Math.random()).getHexString();
+            state.waveSpeed = r(0.5, 3.5);
+            state.chaos = r(0.0, 1.8);
+            state.amplitude = r(1.0, 8.0);
+            state.color1 = rColor();
+            state.color2 = rColor();
+            state.color3 = rColor();
+            state.shininess = r(0.2, 0.95);
+            state.grain = r(0.0, 0.4);
+            state.bgColor = '#' + new THREE.Color(Math.random()*0.1, Math.random()*0.1, Math.random()*0.15).getHexString();
+            state.shapeMode = Math.floor(Math.random() * 10); 
+            state.thickness = r(0.5, 2.5);
+            const geos = ['sphere', 'plane', 'ring', 'cube', 'cylinder', 'torus', 'cone', 'knot', 'spiral', 'pyramid', 'icosa', 'mobius', 'dna', 'hourglass', 'shell'];
+            state.geoMode = geos[Math.floor(Math.random() * geos.length)];
+            createMesh(); 
+            const lights = ['orbit', 'roam', 'static'];
+            state.lightMode = lights[Math.floor(Math.random()*lights.length)];
+            updateUniforms();
+        }
+
+        function resetSettings() {
+            const audio = state.audioEnabled;
+            state = { ...defaults };
+            state.audioEnabled = audio;
+            createMesh(); 
+            syncUI();
+            updateUniforms();
+            camState.radius = 110;
+            camState.theta = 0;
+            camState.phi = Math.PI/2;
+            updateCamera();
+        }
+
+        function onResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = clock.getDelta();
+            accumulatedTime += dt * state.waveSpeed;
+            if (state.autoRotate && !camState.isDragging) {
+                camState.theta += 0.002;
+                updateCamera();
+            }
+            updateLights(dt);
+            if(bgMesh) { bgMesh.material.uniforms.time.value += dt; }
+            if(mesh) {
+                mesh.material.uniforms.uTime.value = accumulatedTime;
+                if(state.audioEnabled) {
+                    mesh.material.uniforms.uAudioLevel.value = getAudioLevel();
+                } else {
+                    mesh.material.uniforms.uAudioLevel.value = 0.0;
+                }
+            }
+            if(state.autoAdvance) {
+                if(clock.getElapsedTime() - lastAutoTime > state.autoInterval) {
+                    randomizeSettings(true);
+                    lastAutoTime = clock.getElapsedTime() + 0.4; 
+                }
+            } else {
+                lastAutoTime = clock.getElapsedTime();
+            }
+            renderer.render(scene, camera);
+        }
+
+        function initUI() {
+            const menuBtn = document.getElementById('menu-btn');
+            const panel = document.getElementById('settings-panel');
+            const get = (id) => document.getElementById(id);
+            let isMenuOpen = false;
+            function toggleMenu(forceClose = false) {
+                if(forceClose) isMenuOpen = false;
+                else isMenuOpen = !isMenuOpen;
+                if(isMenuOpen) {
+                    menuBtn.classList.add('open');
+                    panel.classList.add('open');
+                } else {
+                    menuBtn.classList.remove('open');
+                    panel.classList.remove('open');
+                }
+            }
+            menuBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleMenu(); });
+            document.addEventListener('keydown', (e) => { if(e.key === "Escape") toggleMenu(true); });
+            document.addEventListener('click', (e) => {
+                const target = e.target;
+                if (isMenuOpen && !panel.contains(target) && !menuBtn.contains(target)) toggleMenu(true);
+            });
+            const bind = (id, key, type = 'value') => {
+                const el = get(id);
+                el.addEventListener('input', (e) => {
+                    if(type === 'checkbox') state[key] = e.target.checked;
+                    else if(type === 'number') state[key] = parseFloat(e.target.value);
+                    else state[key] = e.target.value;
+                    if(key === 'waveSpeed') get('val-speed').innerText = state[key].toFixed(1);
+                    if(key === 'thickness') get('val-thickness').innerText = state[key].toFixed(1);
+                    if(key === 'amplitude') get('val-amp').innerText = state[key].toFixed(1);
+                    if(key === 'chaos') get('val-chaos').innerText = state[key].toFixed(1);
+                    if(key === 'autoInterval') get('val-interval').innerText = state[key] + 's';
+                    if(key === 'geoMode') createMesh(); 
+                    updateUniforms();
+                });
+            };
+            bind('col-bg', 'bgColor');
+            bind('col-1', 'color1');
+            bind('col-2', 'color2');
+            bind('col-3', 'color3');
+            bind('rng-speed', 'waveSpeed', 'number');
+            bind('rng-chaos', 'chaos', 'number');
+            bind('rng-amp', 'amplitude', 'number');
+            bind('rng-shininess', 'shininess', 'number');
+            bind('rng-grain', 'grain', 'number');
+            bind('rng-audio-sens', 'audioSens', 'number');
+            bind('chk-auto', 'autoAdvance', 'checkbox');
+            bind('rng-interval', 'autoInterval', 'number');
+            bind('rng-thickness', 'thickness', 'number');
+            bind('sel-mode', 'shapeMode', 'number'); 
+            bind('chk-rotate', 'autoRotate', 'checkbox');
+            bind('sel-geo', 'geoMode', 'value');
+            bind('sel-light-mode', 'lightMode', 'value');
+            get('btn-randomize').addEventListener('click', () => randomizeSettings(true));
+            get('btn-reset').addEventListener('click', resetSettings);
+            get('btn-mic').addEventListener('click', (e) => { e.stopPropagation(); toggleAudio(); });
+            get('btn-export').addEventListener('click', () => {
+                renderer.setSize(3840, 2160);
+                camera.aspect = 3840 / 2160;
+                camera.updateProjectionMatrix();
+                renderer.render(scene, camera);
+                const link = document.createElement('a');
+                link.download = `joy-field-${Date.now()}.png`;
+                link.href = renderer.domElement.toDataURL('image/png');
+                link.click();
+                onResize();
+            });
+        }
+
+        function syncUI() {
+            const get = (id) => document.getElementById(id);
+            get('col-bg').value = state.bgColor;
+            get('col-1').value = state.color1;
+            get('col-2').value = state.color2;
+            get('col-3').value = state.color3;
+            get('rng-speed').value = state.waveSpeed;
+            get('val-speed').innerText = state.waveSpeed.toFixed(1);
+            get('rng-chaos').value = state.chaos;
+            get('val-chaos').innerText = state.chaos.toFixed(1);
+            get('rng-amp').value = state.amplitude;
+            get('val-amp').innerText = state.amplitude.toFixed(1);
+            get('rng-shininess').value = state.shininess;
+            get('rng-grain').value = state.grain;
+            get('rng-audio-sens').value = state.audioSens;
+            get('chk-auto').checked = state.autoAdvance;
+            get('rng-interval').value = state.autoInterval;
+            get('val-interval').innerText = state.autoInterval + 's';
+            get('rng-thickness').value = state.thickness;
+            get('val-thickness').innerText = state.thickness.toFixed(1);
+            get('sel-mode').value = state.shapeMode;
+            get('chk-rotate').checked = state.autoRotate;
+            get('sel-geo').value = state.geoMode;
+            get('sel-light-mode').value = state.lightMode;
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
